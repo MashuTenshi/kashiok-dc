@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dreamcast // BIOS — Kashiok</title>
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Share Tech Mono for retro digital clock -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Share+Tech+Mono&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --dc-orange: #ff6600;
+      --dc-blue: #0066cc;
+      --dc-ice: #e8f4ff;
+      --dc-slate: #1e2d3d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-color: #083d73;
+      color: var(--dc-slate);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -6%;
+      background: center center / cover no-repeat;
+      transform-origin: 50% 65%;
+      animation: dc-bg-drift 26s ease-in-out infinite alternate;
+      pointer-events: none;
+      z-index: -2;
+    }
+
+    @keyframes dc-bg-drift {
+      0% {
+        transform: translate3d(-2.5%, -1%, 0) scale(1.06);
+      }
+      50% {
+        transform: translate3d(1.5%, 1.5%, 0) scale(1.1);
+      }
+      100% {
+        transform: translate3d(3%, -1.5%, 0) scale(1.07);
+      }
+    }
+
+
+    .font-mono-retro {
+      font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+
+    /* Classic Dreamcast Top Header Bar */
+    .dc-topbar {
+      background: linear-gradient(180deg, #ffffff 0%, #f5f7f9 75%, #e8edf2 100%);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.12);
+      box-shadow: 0 2px 8px rgba(10, 35, 65, 0.12);
+      color: #2e3338;
+    }
+
+    .dc-brand-wordmark {
+      font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      color: #2e3338;
+      text-shadow: none;
+    }
+
+    /* Animated Dreamcast water ripple & low-poly CRT glow background */
+    .dc-bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .dc-horizon-glow {
+      position: absolute;
+      left: 50%;
+      bottom: -14%;
+      width: 150vmax;
+      height: 58vh;
+      transform: translateX(-50%);
+      background: radial-gradient(ellipse at center, rgba(190, 232, 255, 0.42) 0%, rgba(44, 137, 209, 0.18) 52%, transparent 75%);
+      filter: blur(18px);
+    }
+
+    .dc-ripple {
+  display: none;
+}
+
+    .dc-ripple:nth-child(2) {
+      animation-delay: 3.3s;
+    }
+    .dc-ripple:nth-child(3) {
+      animation-delay: 6.6s;
+    }
+
+    @keyframes rippleExpand {
+      0% {
+        width: 140px;
+        height: 140px;
+        opacity: 0;
+      }
+      18% {
+        opacity: 0.65;
+      }
+      100% {
+        width: 145vmax;
+        height: 145vmax;
+        opacity: 0;
+      }
+    }
+
+    /* Optional toggleable CRT scanline overlay */
+    .dc-scanlines {
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(8, 20, 36, 0) 0px,
+        rgba(8, 20, 36, 0) 3px,
+        rgba(4, 14, 28, 0.22) 4px
+      );
+      box-shadow: inset 0 0 90px rgba(0, 12, 28, 0.45);
+    }
+
+    /* 2x2 Dashboard Tiles */
+    .dc-tile {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+    }
+
+    .dc-tile:hover,
+    .dc-tile:focus-visible,
+    .dc-tile.is-selected {
+      transform: translateY(-6px) scale(1.04);
+      outline: none;
+    }
+
+    .dc-tile:hover .dc-icon-wrap,
+    .dc-tile:focus-visible .dc-icon-wrap,
+    .dc-tile.is-selected .dc-icon-wrap {
+      filter: drop-shadow(0 14px 20px rgba(255, 255, 255, 0.26)) drop-shadow(0 10px 14px rgba(0, 14, 34, 0.45));
+    }
+
+    .dc-tile:hover .dc-pill,
+    .dc-tile:focus-visible .dc-pill,
+    .dc-tile.is-selected .dc-pill {
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.85), 0 8px 18px rgba(0, 10, 26, 0.45);
+    }
+
+    .dc-icon-wrap {
+      transition: transform 0.22s ease, filter 0.22s ease;
+      filter: drop-shadow(0 10px 12px rgba(0, 16, 38, 0.42));
+    }
+
+    .dc-pill {
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.52);
+      box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.45), inset 0 -3px 5px rgba(0, 0, 0, 0.28), 0 5px 12px rgba(0, 12, 30, 0.35);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      transition: box-shadow 0.2s ease;
+    }
+
+    .pill-play {
+      background: linear-gradient(180deg, #a8997c 0%, #86775c 55%, #6a5d46 100%);
+    }
+
+    .pill-file {
+      background: linear-gradient(180deg, #32b886 0%, #1c9469 55%, #126d4c 100%);
+    }
+
+    .pill-music {
+      background: linear-gradient(180deg, #68b5e8 0%, #3d92cf 55%, #276fa3 100%);
+    }
+
+    .pill-settings {
+      background: linear-gradient(180deg, #d884c8 0%, #b75ca6 55%, #8f3e80 100%);
+    }
+
+    /* Frosted Glass Panel for Retro Modals */
+    .dc-glass {
+      background: linear-gradient(145deg, rgba(244, 250, 255, 0.94), rgba(206, 229, 248, 0.88));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow:
+        0 22px 48px rgba(2, 22, 48, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    /* Smooth spin for swirl */
+    .swirl-spin {
+      animation: slowSpin 18s linear infinite;
+    }
+
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Modal / panel transitions */
+    .fade-scale-enter {
+      animation: fadeScaleIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fadeScaleIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95) translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
+    }
+
+        .dc-icon-wrap {
+  perspective: 500px;
+}
+
+@keyframes dc-orbit {
+  0%, 100% {
+    transform: translateY(0px) rotateY(-28deg) rotateZ(-3deg);
+  }
+  50% {
+    transform: translateY(-10px) rotateY(28deg) rotateZ(3deg);
+  }
+}
+
+@keyframes dc-active-spin {
+  0%, 100% {
+    transform: scale(1.14) translateY(-4px) rotateY(-22deg) rotateZ(-2deg);
+  }
+  50% {
+    transform: scale(1.14) translateY(-12px) rotateY(22deg) rotateZ(2deg);
+  }
+}
+
+    .dc-icon-wrap {
+      perspective: 500px;
+    }
+
+    @keyframes dc-active-spin {
+      0%, 100% {
+        transform: scale(1.14) translateY(-4px) rotateY(-22deg) rotateZ(-2deg);
+      }
+      50% {
+        transform: scale(1.14) translateY(-12px) rotateY(22deg) rotateZ(2deg);
+      }
+    }
+
+    .dc-tile .dc-icon {
+      animation: none !important;
+      transform: none;
+      will-change: transform;
+      transition: filter 0.2s ease;
+    }
+body.input-keyboard .dc-tile.is-selected .dc-icon {
+  animation: dc-active-spin 1.8s ease-in-out infinite !important;
+  filter: drop-shadow(0 16px 22px rgba(15, 23, 42, 0.3));
+}
+body.input-pointer .dc-tile:hover .dc-icon {
+  animation: dc-active-spin 1.8s ease-in-out infinite !important;
+  filter: drop-shadow(0 16px 22px rgba(15, 23, 42, 0.3));
+}
+
+    #dcWaterBg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100dvh;
+      min-width: 100%;
+      min-height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      pointer-events: none;
+      z-index: -1;
+    }
+    /* Dreamcast Audio CD Player layout */
+    .dc-cd-player {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 330px;
+      padding: 20px 22px 18px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(16, 56, 108, 0.34) 0%, rgba(10, 36, 72, 0.42) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 12px 30px rgba(8, 25, 50, 0.28);
+      backdrop-filter: blur(8px);
+    }
+
+        .dc-cd-hud {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      gap: 24px;
+      padding: 0 8px;
+    }
+
+    .dc-cd-hud > div:last-child {
+      text-align: right;
+      min-width: 0;
+    }
+
+    .dc-cd-pill-label {
+      display: inline-block;
+      padding: 3px 20px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      color: #f0f8ff;
+      background: radial-gradient(circle at 50% 30%, #7ec2ff 0%, #1d64a8 72%, #13365e 100%);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.75), 0 3px 10px rgba(8, 26, 54, 0.4);
+    }
+
+    .dc-cd-readout {
+      margin-top: 8px;
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.06em;
+      color: rgba(240, 248, 255, 0.92);
+      text-shadow: 0 2px 10px rgba(10, 30, 62, 0.55);
+      white-space: nowrap;
+    }
+
+    #cdTrackNum {
+      font-size: clamp(2.4rem, 5.5vw, 3.6rem);
+    }
+
+    #cdTime {
+      font-size: clamp(2rem, 4.6vw, 3.1rem);
+    }
+
+    .dc-cd-duration {
+      margin-top: 4px;
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.08em;
+      color: rgba(226, 240, 255, 0.78);
+    }
+
+
+    .dc-cd-now-playing {
+      margin: 14px 0 12px;
+      text-align: center;
+      color: #f8fbff;
+      text-shadow: 0 2px 10px rgba(10, 28, 58, 0.55);
+    }
+
+    /* Compacta la lista de pistas para que no se vea tosca */
+    .dc-cd-tracklist {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 120px;
+      overflow-y: auto;
+      padding: 2px 4px;
+      margin: 10px 0 4px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.45) transparent;
+    }
+
+    .dc-cd-tracklist > button {
+      width: 100%;
+      padding: 6px 12px !important;
+      border-radius: 6px !important;
+      font-size: 0.78rem !important;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.14) !important;
+      color: #eef6ff !important;
+      border: 1px solid rgba(255, 255, 255, 0.18) !important;
+      box-shadow: none !important;
+    }
+
+    .dc-cd-tracklist > button[aria-pressed="true"],
+    .dc-cd-tracklist > button.is-active,
+    .dc-cd-tracklist > button.is-selected {
+      background: linear-gradient(90deg, #0c63ad 0%, #1c82d6 100%) !important;
+      border-color: rgba(220, 242, 255, 0.85) !important;
+    }
+
+    .dc-cd-transport {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      margin-top: 10px;
+    }
+
+    .dc-cd-back {
+      padding: 0 12px;
+      height: 36px;
+      border-radius: 6px;
+      border: 1.5px solid rgba(255, 255, 255, 0.8);
+      background: rgba(190, 214, 242, 0.35);
+      color: #eef6ff;
+      font-weight: 700;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+
+    .dc-cd-btn {
+      min-width: 48px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      background: radial-gradient(circle at 50% 30%, rgba(215, 236, 255, 0.82), rgba(58, 118, 190, 0.72));
+      color: #0d2340;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .dc-cd-btn.is-active {
+      background: radial-gradient(circle at 50% 30%, #bff7d2 0%, #2fa46e 78%);
+      border-color: #e8fff1;
+      box-shadow: 0 0 14px rgba(72, 212, 148, 0.65);
+    }
+.dc-cd-hud {
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) !important;
+  align-items: start !important;
+  gap: 16px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.dc-cd-hud > div:last-child {
+  text-align: right !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+#cdTrackNum,
+#cdTime {
+  display: block !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-variant-numeric: tabular-nums !important;
+  line-height: 1.05 !important;
+}
+
+#cdTrackNum {
+  font-size: clamp(2rem, 4.5vw, 2.9rem) !important;
+}
+
+#cdTime {
+  font-size: clamp(1.35rem, 3vw, 2rem) !important;
+}
+  </style>
+
+
+</head>
+<body class="relative flex flex-col justify-between min-h-screen select-none">
+
+  <!-- Animated Background Layer -->
+  <div class="dc-bg-layer">
+    <div class="dc-horizon-glow"></div>
+    <div class="dc-ripple"></div>
+    <div class="dc-ripple"></div>
+    <div class="dc-ripple"></div>
+    <div id="crtOverlay" class="absolute inset-0 dc-scanlines opacity-75 transition-opacity duration-300"></div>
+  </div>
+
+  
+  <div
+    id="splashOverlay"
+    class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#06182c] transition-opacity duration-500"
+  >
+
+    <video
+      id="bootVideo"
+      src="assets/boot.mp4"
+      class="hidden w-full h-full object-cover"
+      playsinline
+      preload="auto"
+    ></video>
+
+    <div id="bootPrompt" class="flex flex-col items-center justify-center p-6 text-center">
+      <div class="mb-5 relative flex items-center justify-center">
+        <svg class="w-24 h-24 sm:w-28 sm:h-28 swirl-spin drop-shadow-md" viewBox="0 0 120 120" fill="none">
+          <path
+            d="M60 12C33.5 12 12 33.5 12 60c0 22 14.8 40.6 35 46.2 21.5 5.9 43.8-4.7 52.8-25 8.2-18.6 1.5-40.5-15.7-51.1C70.6 21.8 53 23.4 41.2 34c-10.7 9.6-13.6 25.4-6.9 38.1 5.7 10.9 18.2 16.5 30.2 13.5 10.5-2.6 17.8-12.1 17.4-22.9-.3-8.6-6.2-16-14.6-18-7.4-1.7-15 2-18.1 8.9-2.2 4.9-.9 10.8 3.2 14.2"
+            stroke="#FF6600"
+            stroke-width="8"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white">
+        Dreamcast <span class="text-[#FF6600]">BIOS</span>
+      </h1>
+      <p class="mt-1.5 text-sm sm:text-base font-medium text-sky-100/85">
+        Menú interactivo · Amigo Secreto 26/12
+      </p>
+
+      <button
+        id="startBtn"
+        type="button"
+        class="mt-7 px-8 py-3 rounded-full font-bold tracking-wider text-white text-sm sm:text-base shadow-lg transition-transform duration-200 hover:scale-105 active:scale-95 cursor-pointer"
+        style="background: linear-gradient(135deg, #FF7B24, #FF5500); box-shadow: 0 10px 24px rgba(255,102,0,0.35);"
+      >
+        INICIAR SISTEMA
+            </button>
+      <p class="mt-4 text-xs tracking-wide text-slate-400/80 text-center">
+        Presiona <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-slate-200 font-mono text-[11px]">F11</kbd> para una mejor experiencia.
+      </p>
+    </div>
+
+
+    <button
+      id="skipBootBtn"
+      type="button"
+      class="hidden fixed bottom-5 right-5 px-4 py-1.5 rounded-full bg-white/15 text-white text-sm backdrop-blur cursor-pointer"
+    >
+      Saltar
+    </button>
+  </div>
+
+
+  <!-- Classic Dreamcast Top Status Bar -->
+  <header class="relative z-10 w-full dc-topbar">
+    <div class="w-full max-w-6xl mx-auto px-4 sm:px-8 h-12 sm:h-14 flex items-center justify-between gap-3">
+      <div class="group relative flex items-center gap-2.5 cursor-default">
+        <span class="dc-brand-wordmark text-xl sm:text-2xl font-bold leading-none">Dreamcast</span>
+        <!-- Subtle USER: KASHIOK tag tucked neatly / revealed on hover -->
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-mono-retro font-bold tracking-wider bg-slate-800/10 text-slate-700 border border-slate-400/40 opacity-80 group-hover:opacity-100 group-hover:bg-[#FF6600] group-hover:text-white group-hover:border-[#FF6600] transition-all">
+          USER: KASHIOK
+        </span>
+      </div>
+
+      <div class="flex items-center gap-3 font-mono-retro text-slate-800">
+        <span id="liveDate" class="text-sm sm:text-lg font-bold tracking-wide">26/12/2026</span>
+        <span id="liveTime" class="text-xs sm:text-sm text-slate-600 hidden sm:inline">20:00</span>
+      </div>
+    </div>
+  </header>
+
+  <video
+    id="dcWaterBg"
+    class="dc-water-video"
+    src="assets/water.mp4"
+    autoplay
+    loop
+    muted
+    playsinline
+    preload="auto"
+    aria-hidden="true"
+  ></video>
+
+  <!-- Main Interactive 2x2 Dreamcast Dashboard -->
+  <main class="relative z-10 flex-1 w-full max-w-4xl mx-auto px-4 sm:px-8 py-6 sm:py-10 flex flex-col items-center justify-center">
+    <div
+      id="mainHub"
+      role="grid"
+      aria-label="Menú principal de Dreamcast"
+      class="grid grid-cols-2 gap-x-6 gap-y-8 sm:gap-x-16 sm:gap-y-12 w-full max-w-2xl place-items-center"
+    >
+       <!-- 1. PLAY (Dreamcast controller PNG + olive/tan pill) -->
+      <button
+        id="btnPlay"
+        data-index="0"
+        data-menu="play"
+        class="dc-tile is-selected flex flex-col items-center justify-center cursor-pointer"
+        aria-label="Play — Regalo Shenmue I y II"
+      >
+        <div class="dc-icon-wrap w-28 h-24 sm:w-40 sm:h-32 flex items-center justify-center mb-2.5">
+          <img src="assets/icons/play.png" alt="Play" class="w-full h-full object-contain dc-icon">
+        </div>
+        <span class="dc-pill pill-play px-8 py-1.5 text-white font-semibold text-base sm:text-xl tracking-wide">
+          Play
+        </span>
+      </button>
+
+
+            <!-- 2. FILE (VMU PNG + emerald/teal pill) -->
+      <button
+        id="btnFile"
+        data-index="1"
+        data-menu="file"
+        class="dc-tile flex flex-col items-center justify-center cursor-pointer"
+        aria-label="File — Memory Card VMU"
+      >
+        <div class="dc-icon-wrap w-28 h-24 sm:w-40 sm:h-32 flex items-center justify-center mb-2.5">
+          <img src="assets/icons/file.png" alt="File" class="w-full h-full object-contain dc-icon">
+        </div>
+        <span class="dc-pill pill-file px-8 py-1.5 text-white font-semibold text-base sm:text-xl tracking-wide">
+          File
+        </span>
+      </button>
+
+            <!-- 3. MUSIC (Lavender eighth-note PNG + sky-blue pill) -->
+      <button
+        id="btnMusic"
+        data-index="2"
+        data-menu="music"
+        class="dc-tile flex flex-col items-center justify-center cursor-pointer"
+        aria-label="Music — Reproductor retro"
+      >
+        <div class="dc-icon-wrap w-28 h-24 sm:w-40 sm:h-32 flex items-center justify-center mb-2.5">
+          <img src="assets/icons/music.png" alt="Music" class="w-full h-full object-contain dc-icon">
+        </div>
+        <span class="dc-pill pill-music px-7 py-1.5 text-white font-semibold text-base sm:text-xl tracking-wide">
+          Music
+        </span>
+      </button>
+
+
+            <!-- 4. SETTINGS (Red alarm clock PNG + magenta/pink-lavender pill) -->
+      <button
+        id="btnSettings"
+        data-index="3"
+        data-menu="settings"
+        class="dc-tile flex flex-col items-center justify-center cursor-pointer"
+        aria-label="Settings — Ajustes del sistema"
+      >
+        <div class="dc-icon-wrap w-28 h-24 sm:w-40 sm:h-32 flex items-center justify-center mb-2.5">
+          <img src="assets/icons/settings.png" alt="Settings" class="w-full h-full object-contain dc-icon">
+        </div>
+        <span class="dc-pill pill-settings px-6 py-1.5 text-white font-semibold text-base sm:text-xl tracking-wide">
+          Settings
+        </span>
+      </button>
+    </div>
+
+
+    <!-- Modal Overlay Container -->
+    <div id="modalBackdrop" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 bg-slate-950/50 backdrop-blur-sm">
+      <div id="modalContent" class="dc-glass rounded-3xl w-full max-w-lg p-6 sm:p-8 fade-scale-enter relative overflow-hidden">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Subtle Footer Hint -->
+  <footer class="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-8 pb-4 text-center">
+    <p class="text-[11px] sm:text-xs font-mono-retro text-sky-100/80 tracking-wide">
+      Flechas / Cursor para navegar · Enter / Click para abrir · Esc para volver
+    </p>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. System Settings & Live Clock
+    // =========================================================================
+    const settings = {
+      crt: true,
+      sfx: true,
+      dateFormat: 'DMY', // 'DMY' -> DD/MM/YYYY, 'HM' -> HH:MM
+    };
+
+    function applySettings() {
+      const crtEl = document.getElementById('crtOverlay');
+      if (crtEl) {
+        crtEl.style.opacity = settings.crt ? '0.75' : '0';
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const hhmm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      const dmy = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`;
+
+      const dateEl = document.getElementById('liveDate');
+      const timeEl = document.getElementById('liveTime');
+
+      if (dateEl) {
+        dateEl.textContent = settings.dateFormat === 'DMY' ? dmy : hhmm;
+      }
+      if (timeEl) {
+        timeEl.textContent = settings.dateFormat === 'DMY' ? hhmm : dmy;
+      }
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // =========================================================================
+    // 2. Retro Web Audio API Synthesizer (No external files needed)
+    // =========================================================================
+    let audioCtx = null;
+    let isPlayingMusic = false;
+    let currentTrack = 'dobuita'; // 'dobuita' | 'harbor' | 'arcade'
+    let musicTimer = null;
+    let stepIndex = 0;
+
+    const TRACKS = {
+  dobuita: {
+    name: 'Christmas no Dobuita Doori',
+    subtitle: 'Shenmue OST CD1',
+    badge: 'MP3',
+    src: 'assets/music/christmas-dobuita.mp3',
+  },
+  jingle: {
+    name: 'Jingle Bells (1998 Christmas DLC)',
+    subtitle: 'Sonic Adventure',
+    badge: 'MP3',
+    src: 'assets/music/sa-jingle-bells.mp3',
+  },
+  metalCity: {
+    name: 'Theme of Metal City',
+    subtitle: 'Sonic Riders',
+    badge: 'MP3',
+    src: 'assets/music/metal-city.mp3',
+  },
+  spaceLion: {
+    name: 'Space Lion',
+    subtitle: 'Yoko Kanno',
+    badge: 'MP3',
+    src: 'assets/music/space-lion.mp3',
+  },
+  cyberBird: {
+    name: 'Cyber Bird',
+    subtitle: 'Yoko Kanno',
+    badge: 'MP3',
+    src: 'assets/music/cyber-bird.mp3',
+  },
+aqua: {
+    name: 'Aqua',
+    subtitle: 'Yoko Kanno',
+    badge: 'MP3',
+    src: 'assets/music/aqua.mp3',
+  },
+  bios: {
+    name: 'BIOS Chime',
+    subtitle: 'Dreamcast Synth',
+    badge: 'MIDI',
+    notes: [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25],
+    interval: 420,
+    type: 'sine',
+  },
+  harbor: {
+    name: 'Harbor Breeze',
+    subtitle: 'Dreamcast Synth',
+    badge: 'MIDI',
+    notes: [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 293.66, 392.0],
+    interval: 560,
+    type: 'triangle',
+  },
+  arcade: {
+    name: 'Winter Arcade',
+    subtitle: 'Dreamcast Synth',
+    badge: 'MIDI',
+    notes: [440, 554.37, 659.25, 880, 659.25, 587.33, 493.88, 392.0],
+    interval: 260,
+    type: 'square',
+  },
+};
+
+
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    const SFX = {
+      close: new Audio('assets/sfx/close.wav'),
+      cursor: new Audio('assets/sfx/cursor.wav'),
+      folder: new Audio('assets/sfx/folder.wav'),
+      launch: new Audio('assets/sfx/launch.wav'),
+    };
+
+    Object.values(SFX).forEach((audio) => {
+      audio.preload = 'auto';
+      audio.volume = 0.65;
+    });
+
+    function playWavSfx(name) {
+      if (typeof settings !== 'undefined' && settings.sfx === false) return;
+      const base = SFX[name];
+      if (!base) return;
+      const clip = base.cloneNode();
+      clip.volume = base.volume;
+      clip.play().catch(() => {});
+    }
+
+    function playBlipSfx() {
+      initAudio();
+      playWavSfx('cursor');
+    }
+
+    function playFolderSfx() {
+      initAudio();
+      playWavSfx('folder');
+    }
+
+    function playLaunchSfx() {
+      initAudio();
+      playWavSfx('launch');
+    }
+
+    function playConfirmSfx(menuKey = '') {
+      if (menuKey === 'play') {
+        playLaunchSfx();
+      } else {
+        playFolderSfx();
+      }
+    }
+
+    function playBackSfx() {
+      initAudio();
+      playWavSfx('close');
+    }
+
+    (function bindPlayLaunchSfx() {
+      const bind = () => {
+        const btnPlay = document.getElementById('btnPlay');
+        if (!btnPlay) return;
+        btnPlay.addEventListener(
+          'click',
+          () => {
+            playLaunchSfx();
+          },
+          { capture: true }
+        );
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bind, { once: true });
+      } else {
+        bind();
+      }
+    })();
+
+    function playTrackStep() {
+      if (!isPlayingMusic || !audioCtx) return;
+      const track = TRACKS[currentTrack] || TRACKS.bios;
+      const freq = track.notes[stepIndex % track.notes.length];
+      stepIndex++;
+      try {	
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = track.type;
+        osc.frequency.setValueAtTime(freq, now);
+        const vol = track.type === 'square' ? 0.014 : 0.032;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + (track.interval / 1000) * 0.92);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + track.interval / 1000);
+      } catch (e) {}
+    }
+    let musicAudio = null;
+
+    function startMusic() {
+      const track = TRACKS[currentTrack] || TRACKS.bios;
+      stopMusic();
+      isPlayingMusic = true;
+
+      if (track.src) {
+        if (!musicAudio) {
+          musicAudio = new Audio();
+          musicAudio.loop = true;
+        }
+        musicAudio.src = track.src;
+        musicAudio.currentTime = 0;
+        musicAudio.play().catch((err) => console.error('Error audio:', err));
+        return;
+      }
+
+      initAudio();
+      playTrackStep();
+      musicTimer = setInterval(playTrackStep, track.interval);
+    }
+
+    function stopMusic() {
+      isPlayingMusic = false;
+      clearInterval(musicTimer);
+      musicTimer = null;
+
+      if (musicAudio) {
+        musicAudio.pause();
+        musicAudio.currentTime = 0;
+      }
+    }
+
+
+    // =========================================================================
+    // 3. Splash Screen & Keyboard Navigation (2x2 Grid)
+    // =========================================================================
+    const splashOverlay = document.getElementById('splashOverlay');
+    const startBtn = document.getElementById('startBtn');
+    const tiles = Array.from(document.querySelectorAll('.dc-tile'));
+    let selectedIndex = 0;
+
+    function setSelectedTile(idx) {
+      selectedIndex = ((idx % tiles.length) + tiles.length) % tiles.length;
+      tiles.forEach((tile, i) => {
+        tile.classList.toggle('is-selected', i === selectedIndex);
+      });
+      playBlipSfx();
+    }
+
+     startBtn.addEventListener('click', () => {
+      initAudio();
+
+      const bootPrompt = document.getElementById('bootPrompt');
+      const bootVideo = document.getElementById('bootVideo');
+      const skipBootBtn = document.getElementById('skipBootBtn');
+
+      let finished = false;
+      function enterMenu() {
+        if (finished) return;
+        finished = true;
+        if (bootVideo) bootVideo.pause();
+        splashOverlay.style.opacity = '0';
+        setTimeout(() => {
+          splashOverlay.classList.add('hidden');
+          if (tiles && tiles[selectedIndex]) {
+            tiles[selectedIndex].focus();
+          }
+        }, 450);
+      }
+
+      if (!bootVideo) {
+        playConfirmSfx();
+        enterMenu();
+        return;
+      }
+
+      if (bootPrompt) bootPrompt.classList.add('hidden');
+      bootVideo.classList.remove('hidden');
+      if (skipBootBtn) skipBootBtn.classList.remove('hidden');
+
+      bootVideo.muted = false;
+      bootVideo.currentTime = 0;
+
+      const onEnded = () => {
+        bootVideo.removeEventListener('ended', onEnded);
+        bootVideo.removeEventListener('error', onError);
+        enterMenu();
+      };
+      const onError = () => {
+        bootVideo.removeEventListener('ended', onEnded);
+        bootVideo.removeEventListener('error', onError);
+        enterMenu();
+      };
+
+      bootVideo.addEventListener('ended', onEnded, { once: true });
+      bootVideo.addEventListener('error', onError, { once: true });
+
+      if (skipBootBtn) {
+        skipBootBtn.onclick = () => {
+          playBackSfx();
+          onEnded();
+        };
+      }
+
+      bootVideo.play().catch(() => {
+        
+        enterMenu();
+      });
+    });
+
+
+    // =========================================================================
+    // 4. Modal Panels (Play / File / Music / Settings)
+    // =========================================================================
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalContent = document.getElementById('modalContent');
+
+    function isModalOpen() {
+      return !modalBackdrop.classList.contains('hidden');
+    }
+
+    function openModal(html) {
+      playConfirmSfx();
+      modalContent.innerHTML = html;
+      modalBackdrop.classList.remove('hidden');
+      modalContent.classList.remove('fade-scale-enter');
+      void modalContent.offsetWidth;
+      modalContent.classList.add('fade-scale-enter');
+
+      const closeBtn = modalContent.querySelector('[data-close-modal]');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', closeModal);
+      }
+    }
+
+    function closeModal() {
+      playBackSfx();
+      modalBackdrop.classList.add('hidden');
+      tiles[selectedIndex].focus();
+    }
+
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    function openPlayModal() {
+      openModal(`
+        <div class="flex flex-col items-center text-center">
+          <div class="w-full h-1.5 rounded-full mb-5" style="background: linear-gradient(90deg, #FF6600, #0066CC);"></div>
+          <span class="px-3 py-1 rounded-full text-[11px] font-bold tracking-[0.18em] uppercase bg-orange-100 text-[#FF6600] border border-orange-200 mb-2">
+            GD-ROM LISTO
+          </span>
+          <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-800 tracking-tight">
+            Shenmue I &amp; II
+          </h3>
+          <p class="text-xs sm:text-sm font-mono-retro text-slate-500 mt-1">
+            PC / Steam
+          </p>
+<div class="mt-4 flex justify-center">
+  <img
+    src="assets/shenmue-cover.jpg"
+    alt="Portada de Shenmue I & II"
+    class="w-full max-w-[300px] max-h-[165px] object-cover rounded-2xl border border-white/80 shadow-md"
+    onerror="this.style.display='none'"
+  />
+</div>
+
+          <div class="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold tracking-wider text-white shadow-md" style="background: linear-gradient(135deg, #FF7B24, #FF5500);">
+            <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+            INTERCAMBIO DE REGALOS · 26 DE DICIEMBRE
+          </div>
+
+          <p class="mt-4 text-sm text-slate-700 leading-relaxed bg-white/75 border border-white rounded-2xl p-4 text-center space-y-2">
+            <span class="block">
+              Aquella vez dijiste que te gustaría jugarlo alguna vez por lo adelantado a su época; por fin llegó el momento de que lo compruebes de primera mano.
+            </span>
+            <span class="block text-slate-600">
+              Un detalle del 26 de diciembre, de <strong>Mashu</strong> para <strong>Kashiok</strong>. 
+¡Felices fiestas!
+            </span>
+          </p>
+
+          <button
+            data-close-modal
+            class="mt-6 px-6 py-2.5 rounded-full text-sm font-bold text-white bg-slate-800 hover:bg-slate-700 transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+          >
+            Volver al menú
+          </button>
+        </div>
+      `);
+    }
+
+    function openFileModal() {
+      openModal(`
+        <div>
+          <div class="flex items-center justify-between border-b border-blue-900/15 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-[#1c9469] inline-block"></span>
+              <span class="text-xs font-extrabold tracking-widest uppercase text-slate-800">VMU Memory Card</span>
+            </div>
+            <span class="text-[11px] font-mono-retro text-slate-500">198 BLOCKS FREE</span>
+          </div>
+
+                                            <div class="rounded-2xl p-3.5 bg-white/80 border border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-bold text-slate-800">DC_ARCHIVE_1998.BIN</div>
+                <div class="text-[11px] text-slate-500">HOLIDAY DROP · 26/12</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">ARC</span>
+            </div>
+
+
+            <div class="rounded-2xl p-3.5 bg-white/80 border border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-bold text-slate-800">DISCORD 26/12 - UNLOCKED</div>
+                <div class="text-[11px] text-slate-500">AMIGO SECRETO · REVEALED</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">OPEN</span>
+            </div>
+
+            <div class="rounded-2xl p-3.5 bg-white/80 border border-slate-200 flex items-center justify-between gap-3">
+              <div>
+                <div class="font-bold text-slate-800">CREDITS_2612.VMI</div>
+                <div class="text-[11px] text-slate-500">SYS_AUTHOR · MASHU</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">SYS</span>
+            </div>
+
+
+
+
+          <div class="mt-6 flex justify-center">
+            <button
+              data-close-modal
+              class="px-6 py-2.5 rounded-full text-sm font-bold text-white shadow-md transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+              style="background: linear-gradient(135deg, #32b886, #126d4c);"
+            >
+              Volver al menú
+            </button>
+          </div>
+        </div>
+      `);
+    }
+
+ function openMusicModal() {
+  const trackEntries = Object.entries(TRACKS);
+
+  const renderMusicHtml = () => {
+    const activeIndex = Math.max(0, trackEntries.findIndex(([key]) => key === currentTrack));
+    const [activeKey, activeTrack] = trackEntries[activeIndex] || [];
+
+    const trackButtons = trackEntries
+      .map(([key, t], idx) => {
+        const active = currentTrack === key;
+        const num = String(idx + 1).padStart(2, '0');
+        return `
+          <button
+            type="button"
+            data-track="${key}"
+            data-track-index="${num}"
+            class="w-full px-3.5 py-2 rounded-xl text-left text-sm font-bold flex items-center justify-between border transition cursor-pointer ${
+              active
+                ? 'bg-sky-600 text-white border-sky-700 shadow-sm'
+                : 'bg-white/75 text-slate-700 border-slate-200 hover:bg-white'
+            }"
+          >
+            <div class="min-w-0 pr-3 flex items-center gap-2.5">
+              <span class="text-[11px] font-mono-retro opacity-75 shrink-0">${num}</span>
+              <div class="min-w-0">
+                <div class="truncate">${t.name}</div>
+                ${
+                  t.subtitle
+                    ? `<div class="text-[11px] font-semibold opacity-75 truncate">${t.subtitle}</div>`
+                    : ''
+                }
+              </div>
+            </div>
+            <span class="text-[11px] font-mono-retro opacity-85 shrink-0">
+              ${active ? 'SEL' : (t.badge || (t.src ? 'MP3' : 'MIDI'))}
+            </span>
+          </button>
+        `;
+      })
+      .join('');
+
+
+        return `
+          <div class="dc-cd-player">
+            <div class="dc-cd-hud">
+              <div>
+                <div class="dc-cd-pill-label">TRACK</div>
+                <div id="cdTrackNum" class="dc-cd-readout">
+                  ${String((typeof currentTrackIndex !== 'undefined' ? currentTrackIndex : 0) + 1).padStart(2, '0')}
+                </div>
+              </div>
+              <div>
+                <div class="dc-cd-pill-label">TIME</div>
+                <div id="cdTime" class="dc-cd-readout">00:00</div>
+              </div>
+            </div>
+
+            <div class="dc-cd-now-playing">
+              <div id="cdTrackTitle" class="font-semibold text-lg">
+                ${(typeof tracks !== 'undefined' && tracks[currentTrackIndex]?.title) || 'Christmas no Dobuita Doori'}
+              </div>
+              <div id="cdTrackMeta" class="text-xs opacity-85">
+                ${(typeof tracks !== 'undefined' && tracks[currentTrackIndex]?.meta) || 'Shenmue OST CD1 · MP3'}
+              </div>
+              <label class="sr-only" for="cdTrackSelect">Elegir pista</label>
+                             <div class="dc-cd-tracklist">
+                ${trackButtons}
+              </div>
+
+            </div>
+
+            <div class="dc-cd-transport">
+              <button id="cdBackBtn" type="button" class="dc-cd-back" data-close-modal>BACK</button>
+              <button id="cdPrevBtn" type="button" class="dc-cd-btn" data-music-action="prev" aria-label="Pista anterior">|◀◀</button>
+              <button id="cdStopBtn" type="button" class="dc-cd-btn" data-music-action="stop" aria-label="Detener">■</button>
+              <button
+                id="cdPlayBtn"
+                type="button"
+                class="dc-cd-btn ${isPlayingMusic ? 'is-active' : ''}"
+                data-music-action="toggle"
+                aria-label="Reproducir o pausar"
+              >
+                ${isPlayingMusic ? '▶❚❚' : '▶'}
+              </button>
+              <button id="cdNextBtn" type="button" class="dc-cd-btn" data-music-action="next" aria-label="Siguiente pista">▶▶|</button>
+              <button id="cdLoopBtn" type="button" class="dc-cd-btn" data-music-action="loop" aria-label="Repetir">↻</button>
+            </div>
+          </div>
+        `;
+      };
+
+      openModal(renderMusicHtml());
+
+      const bindMusicControls = () => {
+        modalContent.querySelectorAll('[data-track]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentTrack = btn.getAttribute('data-track');
+            stepIndex = 0;
+            if (isPlayingMusic) {
+              startMusic();
+            } else {
+              initAudio();
+              playConfirmSfx();
+            }
+            modalContent.innerHTML = renderMusicHtml();
+            bindMusicControls();
+          });
+        });
+
+        const toggleBtn = modalContent.querySelector('[data-music-action="toggle"]');
+        if (toggleBtn) {
+          toggleBtn.addEventListener('click', () => {
+            if (isPlayingMusic) {
+              stopMusic();
+              playBackSfx();
+            } else {
+              startMusic();
+            }
+            modalContent.innerHTML = renderMusicHtml();
+            bindMusicControls();
+          });
+        }
+
+        const closeBtn = modalContent.querySelector('[data-close-modal]');
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      };
+
+      bindMusicControls();
+    }
+
+    function openSettingsModal() {
+      const renderSettingsHtml = () => `
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-900/10 pb-3 mb-4">
+            <span class="text-xs font-extrabold tracking-widest uppercase text-fuchsia-900">Settings · BIOS</span>
+            <span class="text-[11px] font-mono-retro text-slate-500">v1.01d</span>
+          </div>
+
+          <div class="space-y-3 text-sm">
+            <button
+              type="button"
+              data-setting="crt"
+              class="w-full px-4 py-3 rounded-2xl bg-white/80 border border-slate-200 flex items-center justify-between cursor-pointer hover:bg-white"
+            >
+              <span class="font-bold text-slate-800">Scanlines CRT</span>
+              <span class="px-3 py-1 rounded-full text-xs font-mono-retro font-bold ${settings.crt ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">
+                ${settings.crt ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-setting="sfx"
+              class="w-full px-4 py-3 rounded-2xl bg-white/80 border border-slate-200 flex items-center justify-between cursor-pointer hover:bg-white"
+            >
+              <span class="font-bold text-slate-800">Sonidos del menú (SFX)</span>
+              <span class="px-3 py-1 rounded-full text-xs font-mono-retro font-bold ${settings.sfx ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'}">
+                ${settings.sfx ? 'ON' : 'OFF'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-setting="dateFormat"
+              class="w-full px-4 py-3 rounded-2xl bg-white/80 border border-slate-200 flex items-center justify-between cursor-pointer hover:bg-white"
+            >
+              <span class="font-bold text-slate-800">Formato de fecha</span>
+              <span class="px-3 py-1 rounded-full text-xs font-mono-retro font-bold bg-sky-100 text-sky-900">
+                ${settings.dateFormat === 'DMY' ? 'DD/MM/YYYY' : 'HH:MM'}
+              </span>
+            </button>
+          </div>
+
+          <div class="mt-6 flex justify-center">
+            <button
+              type="button"
+              data-close-modal
+              class="px-6 py-2.5 rounded-full text-sm font-bold text-white shadow-md transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+              style="background: linear-gradient(135deg, #d884c8, #8f3e80);"
+            >
+              Volver al menú
+            </button>
+          </div>
+        </div>
+      `;
+
+      openModal(renderSettingsHtml());
+
+      const bindSettingsControls = () => {
+        modalContent.querySelectorAll('[data-setting]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-setting');
+            if (key === 'crt') settings.crt = !settings.crt;
+            if (key === 'sfx') settings.sfx = !settings.sfx;
+            if (key === 'dateFormat') settings.dateFormat = settings.dateFormat === 'DMY' ? 'HM' : 'DMY';
+
+            applySettings();
+            updateClock();
+            playConfirmSfx();
+            modalContent.innerHTML = renderSettingsHtml();
+            bindSettingsControls();
+          });
+        });
+
+        const closeBtn = modalContent.querySelector('[data-close-modal]');
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+      };
+
+      bindSettingsControls();
+    }
+
+    // Tile click handlers
+    tiles.forEach((tile, idx) => {
+      tile.addEventListener('mouseenter', () => {
+        if (selectedIndex !== idx) {
+          setSelectedTile(idx);
+        }
+      });
+
+      tile.addEventListener('click', () => {
+        selectedIndex = idx;
+        tiles.forEach((t, i) => t.classList.toggle('is-selected', i === idx));
+        initAudio();
+
+        const menu = tile.getAttribute('data-menu');
+        if (menu === 'play') openPlayModal();
+        if (menu === 'file') openFileModal();
+        if (menu === 'music') openMusicModal();
+        if (menu === 'settings') openSettingsModal();
+      });
+    });
+
+    // Keyboard navigation (Arrow keys + Enter + Esc)
+   document.addEventListener('keydown', (e) => {
+      if (!splashOverlay.classList.contains('hidden')) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          startBtn.click();
+        }
+        return;
+      }
+
+      if (isModalOpen()) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeModal();
+        }
+        return;
+      }
+
+      if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) {
+        document.body.classList.add('input-keyboard');
+        document.body.classList.remove('input-pointer');
+      }
+
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setSelectedTile(selectedIndex % 2 === 0 ? selectedIndex + 1 : selectedIndex - 1);
+        tiles[selectedIndex].focus();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setSelectedTile(selectedIndex % 2 === 1 ? selectedIndex - 1 : selectedIndex + 1);
+        tiles[selectedIndex].focus();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSelectedTile((selectedIndex + 2) % 4);
+        tiles[selectedIndex].focus();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        tiles[selectedIndex].click();
+      }
+    });
+  const pointerTiles = typeof tiles !== 'undefined'
+      ? Array.from(tiles)
+      : Array.from(document.querySelectorAll('#mainHub .dc-tile'));
+
+        let lastSfxIndex = -1;
+    let lastSfxTime = 0;
+
+    function playTileSfxOnce(index) {
+      const now = performance.now();
+      if (index === lastSfxIndex && now - lastSfxTime < 120) return;
+      lastSfxIndex = index;
+      lastSfxTime = now;
+      if (typeof playSfx === 'function') {
+        playSfx('cursor');
+      }
+    }
+
+    function activatePointerMode(index, fromMove = false) {
+      document.body.classList.add('input-pointer');
+      document.body.classList.remove('input-keyboard');
+
+      if (typeof index !== 'number') return;
+
+      const changed = typeof selectedIndex !== 'undefined' ? index !== selectedIndex : true;
+      if (changed && typeof setSelectedTile === 'function') {
+        setSelectedTile(index);
+      }
+      if (changed && !fromMove) {
+        playTileSfxOnce(index);
+      }
+    }
+
+    pointerTiles.forEach((tile, i) => {
+      tile.addEventListener('pointerenter', () => activatePointerMode(i, false));
+      tile.addEventListener('pointermove', () => activatePointerMode(i, true));
+      tile.addEventListener('pointerdown', () => activatePointerMode(i, false));
+    });
+    let isLoopingTrack = false;
+    let cdTimerId = null;
+
+    function formatCdTime(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+
+    function getActiveAudioElement() {
+      if (typeof audioEl !== 'undefined' && audioEl instanceof HTMLAudioElement) return audioEl;
+      if (typeof bgAudio !== 'undefined' && bgAudio instanceof HTMLAudioElement) return bgAudio;
+      if (typeof musicAudio !== 'undefined' && musicAudio instanceof HTMLAudioElement) return musicAudio;
+      if (typeof currentAudio !== 'undefined' && currentAudio instanceof HTMLAudioElement) return currentAudio;
+      return document.querySelector('audio');
+    }
+
+    function formatCdTime(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function syncCdHud() {
+      const entries = typeof TRACKS !== 'undefined' ? Object.entries(TRACKS) : [];
+      const idx = Math.max(0, entries.findIndex(([k]) => k === currentTrack));
+      const [, track] = entries[idx] || [];
+
+      const trackNumEl = document.getElementById('cdTrackNum');
+      const timeEl = document.getElementById('cdTime');
+      const titleEl = document.getElementById('cdTrackTitle');
+      const metaEl = document.getElementById('cdTrackMeta');
+      const playBtn = document.getElementById('cdPlayBtn');
+      const loopBtn = document.getElementById('cdLoopBtn');
+
+      if (trackNumEl && entries.length) {
+        trackNumEl.textContent = String(idx + 1).padStart(2, '0');
+      }
+      if (track) {
+        if (titleEl) titleEl.textContent = track.name || '';
+        if (metaEl) {
+          const fmt = track.badge || (track.src ? 'MP3' : 'MIDI');
+          metaEl.textContent = track.subtitle ? `${track.subtitle} · ${fmt}` : fmt;
+        }
+      }
+
+      const audio = getActiveAudioElement();
+      if (timeEl) {
+        if (audio && Number.isFinite(audio.duration) && audio.duration > 0) {
+          timeEl.textContent = `${formatCdTime(audio.currentTime)} / ${formatCdTime(audio.duration)}`;
+        } else if (audio) {
+          timeEl.textContent = formatCdTime(audio.currentTime);
+        } else {
+          timeEl.textContent = '00:00';
+        }
+      }
+
+      const playing = audio ? !audio.paused : Boolean(typeof isPlayingMusic !== 'undefined' && isPlayingMusic);
+      if (playBtn) {
+        playBtn.classList.toggle('is-active', playing);
+        playBtn.textContent = playing ? '▶❚❚' : '▶';
+      }
+      if (loopBtn) {
+        const looping = audio ? Boolean(audio.loop) : isLoopingTrack;
+        loopBtn.classList.toggle('is-active', looping);
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const trackBtn = e.target.closest('[data-track]');
+      if (trackBtn) {
+        setTimeout(syncCdHud, 50);
+        return;
+      }
+
+      const btn = e.target.closest('[data-music-action]');
+      if (!btn) return;
+      const action = btn.dataset.musicAction;
+      const entries = typeof TRACKS !== 'undefined' ? Object.entries(TRACKS) : [];
+      const idx = Math.max(0, entries.findIndex(([k]) => k === currentTrack));
+      const audio = getActiveAudioElement();
+
+      if (action === 'prev' && entries.length && typeof playTrack === 'function') {
+        const [prevKey] = entries[(idx - 1 + entries.length) % entries.length];
+        playTrack(prevKey);
+      } else if (action === 'next' && entries.length && typeof playTrack === 'function') {
+        const [nextKey] = entries[(idx + 1) % entries.length];
+        playTrack(nextKey);
+      } else if (action === 'stop' && audio) {
+        audio.pause();
+        audio.currentTime = 0;
+        if (typeof isPlayingMusic !== 'undefined') isPlayingMusic = false;
+      } else if (action === 'loop') {
+        isLoopingTrack = !isLoopingTrack;
+        if (audio) audio.loop = isLoopingTrack;
+      }
+
+      setTimeout(syncCdHud, 60);
+    });
+
+    clearInterval(window.__dcCdTimer);
+    window.__dcCdTimer = setInterval(syncCdHud, 250);
+
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-music-action]');
+      if (!btn) return;
+      const action = btn.dataset.musicAction;
+
+      if (action === 'prev' && typeof selectTrack === 'function' && typeof tracks !== 'undefined') {
+        const nextIdx = (currentTrackIndex - 1 + tracks.length) % tracks.length;
+        selectTrack(nextIdx, true);
+      } else if (action === 'next' && typeof selectTrack === 'function' && typeof tracks !== 'undefined') {
+        const nextIdx = (currentTrackIndex + 1) % tracks.length;
+        selectTrack(nextIdx, true);
+      } else if (action === 'stop') {
+        if (typeof audioPlayer !== 'undefined') {
+          audioPlayer.pause();
+          audioPlayer.currentTime = 0;
+        }
+        if (typeof isPlayingMusic !== 'undefined') isPlayingMusic = false;
+      } else if (action === 'loop') {
+        isLoopingTrack = !isLoopingTrack;
+        if (typeof audioPlayer !== 'undefined') {
+          audioPlayer.loop = isLoopingTrack;
+        }
+      }
+
+      syncCdHud();
+    });
+
+    clearInterval(cdTimerId);
+    cdTimerId = setInterval(syncCdHud, 500);
+
+(() => {
+  const keys = typeof TRACKS === 'object' && TRACKS ? Object.keys(TRACKS) : [];
+  if (!keys.length) return;
+
+  const firstKey = keys[0];
+  let loopOn = true;
+
+  function getAudio() {
+    return (typeof audioPlayer !== 'undefined' && audioPlayer) || document.querySelector('audio');
+  }
+
+  function paintSelection(key) {
+    const idx = Math.max(0, keys.indexOf(key));
+    const rows = Array.from(document.querySelectorAll('.dc-cd-tracklist button'));
+    let activeRow = null;
+
+    rows.forEach((row) => {
+      const active = row.dataset.track === keys[idx];
+      row.classList.toggle('is-active', active);
+      row.classList.toggle('is-selected', active);
+      row.setAttribute('aria-pressed', String(active));
+      if (active) activeRow = row;
+    });
+
+    const numEl = document.getElementById('cdTrackNum');
+    if (numEl) numEl.textContent = String(idx + 1).padStart(2, '0');
+
+    if (activeRow) {
+      activeRow.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  function getActiveIndex() {
+    const activeRow = document.querySelector(
+      '.dc-cd-tracklist button.is-active, .dc-cd-tracklist button.is-selected, .dc-cd-tracklist button[aria-pressed="true"]'
+    );
+    const byAttr = activeRow?.dataset?.track ? keys.indexOf(activeRow.dataset.track) : -1;
+    if (byAttr !== -1) return byAttr;
+
+    const num = parseInt(document.getElementById('cdTrackNum')?.textContent || '1', 10) - 1;
+    return Number.isFinite(num) ? Math.max(0, Math.min(keys.length - 1, num)) : 0;
+  }
+
+  function goTrack(delta) {
+    const nextIdx = (getActiveIndex() + delta + keys.length) % keys.length;
+    const key = keys[nextIdx];
+    paintSelection(key);
+
+    const row = document.querySelector(`.dc-cd-tracklist button[data-track="${key}"]`);
+    if (typeof selectTrack === 'function') {
+      selectTrack(key, true);
+    } else if (typeof playTrack === 'function') {
+      playTrack(key);
+    } else if (row) {
+      row.click();
+    }
+
+    const audio = getAudio();
+    if (audio) audio.loop = loopOn;
+    if (typeof syncCdHud === 'function') setTimeout(syncCdHud, 50);
+  }
+
+    function getTransportMap() {
+    const btns = Array.from(document.querySelectorAll('.dc-cd-transport button'));
+    return {
+      back: btns[0] || null,
+      prev: btns[1] || null,
+      stop: btns[2] || null,
+      play: btns[3] || null,
+      next: btns[4] || null,
+      loop: btns[5] || null,
+    };
+  }
+
+
+  function syncLoopUi() {
+    const { loop } = getTransportMap();
+    if (loop) {
+      loop.classList.toggle('is-active', loopOn);
+      loop.setAttribute('aria-pressed', String(loopOn));
+    }
+    const audio = getAudio();
+    if (audio) audio.loop = loopOn;
+  }
+
+  document.addEventListener('click', (e) => {
+    const row = e.target.closest('.dc-cd-tracklist button');
+    if (row?.dataset?.track) {
+      paintSelection(row.dataset.track);
+      return;
+    }
+
+    const btn = e.target.closest('.dc-cd-transport button');
+    if (!btn) return;
+    const { prev, next, loop } = getTransportMap();
+
+    if (btn === prev) {
+      e.preventDefault();
+      goTrack(-1);
+    } else if (btn === next) {
+      e.preventDefault();
+      goTrack(1);
+    } else if (btn === loop) {
+      e.preventDefault();
+      loopOn = !loopOn;
+      syncLoopUi();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('button, [role="button"], .dc-tile, .dc-menu-item');
+    if (!trigger || trigger.closest('.dc-cd-modal, .dc-cd-transport, .dc-cd-tracklist')) return;
+    if (!/music|cd|audio|música/i.test((trigger.textContent || '') + (trigger.dataset.action || '') + trigger.id)) return;
+
+    setTimeout(() => {
+      const audio = getAudio();
+      const isPlaying = audio && !audio.paused && audio.currentTime > 0;
+      const hudNum = document.getElementById('cdTrackNum');
+      const parsedIdx = hudNum ? parseInt(hudNum.textContent.trim(), 10) - 1 : -1;
+      const activeKey =
+        (parsedIdx >= 0 && keys[parsedIdx]) ||
+        (typeof currentTrack === 'string' && TRACKS[currentTrack] ? currentTrack : null);
+
+      if (!isPlaying) {
+        paintSelection(firstKey);
+        if (typeof selectTrack === 'function') {
+          try { selectTrack(firstKey, false); } catch (_) {}
+        }
+      } else if (activeKey) {
+        paintSelection(activeKey);
+      }
+      syncLoopUi();
+    }, 120);
+  });
+
+  function getCurrentTrackKey() {
+    const hudNum = document.getElementById('cdTrackNum');
+    const parsedIdx = hudNum ? parseInt(hudNum.textContent.trim(), 10) - 1 : -1;
+    if (parsedIdx >= 0 && keys[parsedIdx]) return keys[parsedIdx];
+    if (typeof currentTrack === 'string' && TRACKS[currentTrack]) return currentTrack;
+    return firstKey;
+  }
+
+  function resyncModalSelection() {
+    const key = getCurrentTrackKey();
+    paintSelection(key);
+    syncLoopUi();
+
+    requestAnimationFrame(() => {
+      const activeRow = document.querySelector(
+        '.dc-cd-tracklist button[data-track="' + key + '"], .dc-cd-tracklist button.is-active'
+      );
+      if (activeRow) {
+        activeRow.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      }
+    });
+  }
+
+  const modalEl = document.querySelector('.dc-cd-modal');
+  if (modalEl) {
+    const modalObserver = new MutationObserver(() => {
+      const isHidden =
+        modalEl.hidden ||
+        modalEl.classList.contains('is-hidden') ||
+        modalEl.classList.contains('hidden') ||
+        getComputedStyle(modalEl).display === 'none' ||
+        getComputedStyle(modalEl).visibility === 'hidden';
+
+      if (!isHidden) {
+        setTimeout(resyncModalSelection, 40);
+        setTimeout(resyncModalSelection, 180);
+      }
+    });
+
+    modalObserver.observe(modalEl, {
+      attributes: true,
+      attributeFilter: ['class', 'hidden', 'style', 'aria-hidden'],
+    });
+  }
+
+  function forceSyncTracklist() {
+    const list = document.querySelector('.dc-cd-tracklist');
+    const hudNum = document.getElementById('cdTrackNum');
+    if (!list || !hudNum) return;
+
+    const idx = parseInt(hudNum.textContent.trim(), 10) - 1;
+    const rows = Array.from(list.querySelectorAll('button'));
+    if (idx < 0 || idx >= rows.length) return;
+
+    const targetKey = keys[idx];
+    rows.forEach((row, i) => {
+      const active = row.dataset.track === targetKey || i === idx;
+      row.classList.toggle('is-active', active);
+      row.classList.toggle('is-selected', active);
+      row.setAttribute('aria-pressed', String(active));
+    });
+
+    const activeRow = rows[idx];
+    if (activeRow) {
+      list.scrollTop = Math.max(0, activeRow.offsetTop - list.offsetTop - 8);
+    }
+  }
+
+  document.addEventListener('click', () => {
+    [80, 220, 500].forEach((ms) => setTimeout(forceSyncTracklist, ms));
+  });
+})();
+
+  </script>
+
+</body>
+</html>
